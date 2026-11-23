@@ -9,3 +9,8 @@ visualize/omnibox-visualize
 visualize/ui/node_modules/
 visualize/ui/dist/
 
+
+/ryzen-certs/
+
+/ryzen-ca/
+ryzen.yml.bak

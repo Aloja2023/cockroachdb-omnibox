@@ -1,0 +1,8 @@
+FROM cockroachdb/cockroach:v25.4.4
+
+COPY entrypoint-ryzen.sh /entrypoint-ryzen.sh
+
+USER root
+RUN chmod +x /entrypoint-ryzen.sh
+
+ENTRYPOINT ["/entrypoint-ryzen.sh"]
