@@ -14,3 +14,6 @@ visualize/ui/dist/
 
 /ryzen-ca/
 ryzen.yml.bak
+
+# CockroachDB node certificates and private keys
+/ryzen-certs-*/

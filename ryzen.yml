@@ -1,143 +1,137 @@
 services:
+  haproxy:
+    image: localhost:5000/haproxy_crdb:fixed
+    command:
+      - '{"primary":{"region":"ryzen","nodes":["0","2","roach-twix"]},"backup":[]}'
+    ports:
+      - "18081:8080"
+      - "16258:26257"
+    deploy:
+      replicas: 1
+      restart_policy:
+        delay: 10s
+      placement:
+        constraints:
+          - node.hostname == cs371-bc9b0c
 
-    haproxy:
-      image: localhost:5000/haproxy_crdb
-      build:
-        context: .
-        dockerfile: Dockerfile.haproxy.ryzen
-      command:
-        - '{"primary": {"region": "ryzen", "nodes": ["0", "1", "2"]},  "backup": []}'
-      ports:
-        - "18081:8080"
-        - "16258:26257"
-      deploy:
-        restart_policy:
-          delay: 10s
-        placement:
-          constraints:
-            - node.hostname == cs371-bc9b0c
+  roach_0:
+    image: localhost:5000/ryzen:latest@sha256:08794b43e0cdf4f956d3d8ef8ed962329ca8350e943c72ed120b7334d8988bc6
+    environment:
+      - SELF=roach-ryzen-0
+      - NEIGHBORS=roach-twix roach-ryzen-2
+      - SQLUSER=omnibox0
+    volumes:
+      - /var/lib/ryzen-crdb/node0:/data
+    networks:
+      default:
+        aliases:
+          - roach-ryzen-0
+    secrets:
+      - source: ryzen_ca_crt
+        target: /cockroach/certs/ca.crt
+        mode: 0444
+      - source: ryzen_node_crt
+        target: /cockroach/certs/node.crt
+        mode: 0444
+      - source: ryzen_node_key
+        target: /cockroach/certs/node.key
+        mode: 0400
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == cs371-bc9b0c
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+        limits:
+          cpus: '2'
+          memory: 1G
 
+  roach_1:
+    image: localhost:5000/ryzen:latest@sha256:08794b43e0cdf4f956d3d8ef8ed962329ca8350e943c72ed120b7334d8988bc6
+    environment:
+      - SELF=roach-twix
+      - NEIGHBORS=roach-ryzen-0 roach-ryzen-2
+      - SQLUSER=omnibox2
+    volumes:
+      - /var/lib/ryzen-crdb/twix:/data
+    networks:
+      default:
+        aliases:
+          - roach-twix
+    secrets:
+      - source: ryzen_ca_crt
+        target: /cockroach/certs/ca.crt
+        mode: 0444
+      - source: ryzen_twix_node_crt
+        target: /cockroach/certs/node.crt
+        mode: 0444
+      - source: ryzen_twix_node_key
+        target: /cockroach/certs/node.key
+        mode: 0400
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == cs371-bc9a92
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+        limits:
+          cpus: '2'
+          memory: 1G
 
-    roach-ryzen-0:
-      image: localhost:5000/ryzen
-      build:
-        context: .
-        dockerfile: Dockerfile.ryzen
-      environment:
-        - SELF=roach-ryzen-0
-        - NEIGHBORS=roach-ryzen-1 roach-ryzen-2
-        - SQLUSER=omnibox0
-      volumes:
-        - /var/lib/ryzen-crdb/node0:/data
-      secrets:
-        - source: ryzen_ca_crt
-          target: /cockroach/certs/ca.crt
-        - source: ryzen_node_crt
-          target: /cockroach/certs/node.crt
-        - source: ryzen_node_key
-          target: /cockroach/certs/node.key
-          mode: 0400
-      deploy:
-        placement:
-          constraints:
-            - node.hostname == cs371-bc9b0c
-        resources:
-          reservations:
-            cpus: '0.5'
-            memory: 512M
-          limits:
-            cpus: '2'
-            memory: 1G
+  roach_2:
+    image: 10.80.0.10:5000/ryzen@sha256:08794b43e0cdf4f956d3d8ef8ed962329ca8350e943c72ed120b7334d8988bc6
+    environment:
+      - SELF=roach-ryzen-2
+      - NEIGHBORS=roach-ryzen-0 roach-twix
+    volumes:
+      - /var/lib/ryzen-crdb/node2:/data
+    networks:
+      default:
+        aliases:
+          - roach-ryzen-2
+    secrets:
+      - source: ryzen_ca_crt
+        target: /cockroach/certs/ca.crt
+        mode: 0444
+      - source: ryzen_node2_crt
+        target: /cockroach/certs/node.crt
+        mode: 0444
+      - source: ryzen_node2_key
+        target: /cockroach/certs/node.key
+        mode: 0400
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == milkyway-ThinkCentre-M715q
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+        limits:
+          cpus: '2'
+          memory: 1G
 
+networks:
+  default:
+    external: true
+    name: ryzen_default
 
-    roach-ryzen-1:
-      image: localhost:5000/ryzen
-      build:
-        context: .
-        dockerfile: Dockerfile.ryzen
-      environment:
-        - SELF=roach-ryzen-1
-        - NEIGHBORS=roach-ryzen-0 roach-ryzen-2
-        - SQLUSER=omnibox1
-      volumes:
-        - /var/lib/ryzen-crdb/node1:/data
-      secrets:
-        - source: ryzen_ca_crt
-          target: /cockroach/certs/ca.crt
-        - source: ryzen_node_crt
-          target: /cockroach/certs/node.crt
-        - source: ryzen_node_key
-          target: /cockroach/certs/node.key
-          mode: 0400
-      deploy:
-        placement:
-          constraints:
-            - node.hostname == cs371-bc9b0c
-        resources:
-          reservations:
-            cpus: '0.5'
-            memory: 512M
-          limits:
-            cpus: '2'
-            memory: 1G
-
-
-    roach-ryzen-2:
-      image: localhost:5000/ryzen
-      build:
-        context: .
-        dockerfile: Dockerfile.ryzen
-      environment:
-        - SELF=roach-ryzen-2
-        - NEIGHBORS=roach-ryzen-0 roach-ryzen-1
-        - SQLUSER=omnibox2
-      volumes:
-        - /var/lib/ryzen-crdb/node2:/data
-      secrets:
-        - source: ryzen_ca_crt
-          target: /cockroach/certs/ca.crt
-        - source: ryzen_node_crt
-          target: /cockroach/certs/node.crt
-        - source: ryzen_node_key
-          target: /cockroach/certs/node.key
-          mode: 0400
-      deploy:
-        placement:
-          constraints:
-            - node.hostname == cs371-bc9b0c
-        resources:
-          reservations:
-            cpus: '0.5'
-            memory: 512M
-          limits:
-            cpus: '2'
-            memory: 1G
-
-
-    roachinit:
-      image: cockroachdb/cockroach:v25.4.4
-      secrets:
-        - source: ryzen_ca_crt
-          target: /cockroach/certs/ca.crt
-        - source: ryzen_node_crt
-          target: /cockroach/certs/node.crt
-        - source: ryzen_node_key
-          target: /cockroach/certs/node.key
-          mode: 0400
-        - source: ryzen_client_root_crt
-          target: /cockroach/certs/client.root.crt
-        - source: ryzen_client_root_key
-          target: /cockroach/certs/client.root.key
-          mode: 0400
-      command: init --certs-dir=/cockroach/certs --host roach-ryzen-0:26258
-      deploy:
-        restart_policy:
-          condition: on-failure
-          delay: 10s
-          max_attempts: 6
-        placement:
-          constraints:
-            - node.hostname == cs371-bc9b0c
 secrets:
   ryzen_ca_crt:
     external: true
@@ -145,7 +139,11 @@ secrets:
     external: true
   ryzen_node_key:
     external: true
-  ryzen_client_root_crt:
+  ryzen_twix_node_crt:
     external: true
-  ryzen_client_root_key:
+  ryzen_twix_node_key:
+    external: true
+  ryzen_node2_crt:
+    external: true
+  ryzen_node2_key:
     external: true
